@@ -311,9 +311,17 @@
             font-size: 1.5rem;
             opacity: 0.8;
         }
-        .pool-card:hover {
-            transform: rotate(var(--r)) translateY(-26px);
-            box-shadow: 0 0 16px rgba(212, 175, 55, 0.6);
+        @media (hover: hover) {
+            .pool-card:hover {
+                transform: rotate(var(--r)) translateY(-26px);
+                box-shadow: 0 0 16px rgba(212, 175, 55, 0.6);
+                z-index: 1000 !important;
+            }
+        }
+        .pool-card.selected {
+            transform: rotate(var(--r)) translateY(-40px);
+            box-shadow: 0 0 20px rgba(240, 200, 75, 0.9);
+            border-color: var(--accent-hover);
             z-index: 1000 !important;
         }
         .pool-card.picked { visibility: hidden; }
@@ -331,6 +339,22 @@
             font-size: 0.85rem;
             height: 20px;
         }
+        @media (max-width: 640px) {
+            body { padding: 24px 12px; }
+            h1 { font-size: 1.5rem; letter-spacing: 2px; }
+            .controls { gap: 10px; margin-bottom: 24px; width: 100%; }
+            select, button { padding: 12px 16px; font-size: 1rem; }
+            select { width: 100%; }
+            .board { gap: 14px; flex-wrap: nowrap; }
+            .card-container { width: min(30vw, 220px); height: calc(min(30vw, 220px) * 1.64); }
+            .card-face { padding: 8px; }
+            .card-name { font-size: 0.95rem; }
+            .card-en, .card-suit, .card-orientation { font-size: 0.65rem; }
+            .slot-title { font-size: 0.8rem; }
+            .pool { height: 280px; }
+            .hint { height: auto; text-align: center; padding: 0 8px; }
+        }
+        button, select { -webkit-tap-highlight-color: transparent; }
     </style>
 </head>
 <body>
@@ -442,6 +466,7 @@
         const spreadSelect = document.getElementById("spreadSelect");
         const hintText = document.getElementById("hintText");
 
+        const canHover = window.matchMedia("(hover: hover)").matches;
         let deck = [];      // 洗好的牌 (含正逆位)
         let picks = [];     // 已选的牌库下标
         let titles = [];
@@ -530,11 +555,24 @@
                     el.className = "pool-card";
                     el.style.setProperty("--r", ((idx - (n - 1) / 2) * STEP).toFixed(2) + "deg");
                     el.style.zIndex = idx;
-                    el.addEventListener("click", () => { if (!dragMoved) pickCard(idx, el); });
+                    el.addEventListener("click", () => {
+                    if (dragMoved) return;
+                    if (!canHover) {            // 触屏:先点选中凸起,再点同一张确认
+                        if (!el.classList.contains("selected")) {
+                            fan.querySelectorAll(".selected").forEach(x => x.classList.remove("selected"));
+                            el.classList.add("selected");
+                            hintText.textContent = "再点一次这张凸起的牌确认选择,或滑动换一张";
+                            return;
+                        }
+                        el.classList.remove("selected");
+                    }
+                    pickCard(idx, el);
+                });
                     fan.appendChild(el);
                 });
                 fanEl = fan;
-                setRot(0);                pool.appendChild(fan);
+                setRot(0);
+                pool.appendChild(fan);
                 pool.classList.add("active");
                 drawBtn.disabled = false;
                 drawBtn.textContent = "重新洗牌";
