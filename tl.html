@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>私人塔罗抽卡台 (78张全牌版)</title>
+    <style>
+        :root {
+            --bg-color: #12101a;
+            --card-bg: #1e1a2e;
+            --card-border: #d4af37;
+            --text-main: #f3e9d2;
+            --text-muted: #a398b5;
+            --accent: #d4af37;
+            --accent-hover: #f0c84b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1f1a33 0%, var(--bg-color) 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--accent);
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        select, button {
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        select {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+        }
+
+        button {
+            background-color: var(--accent);
+            color: #12101a;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .board {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        .slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 洗牌动画效果 */
+        @keyframes shuffleShake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-8px) rotate(-3deg); }
+            50% { transform: translateX(8px) rotate(3deg); }
+            75% { transform: translateX(-4px) rotate(-1deg); }
+        }
+
+        .shuffling {
+            animation: shuffleShake 0.35s ease-in-out 2;
+        }
+
+        .slot-title {
+            font-size: 0.95rem;
+            color: var(--accent);
+            letter-spacing: 1px;
+        }
+
+        .card-container {
+            width: 220px;
+            height: 360px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 14px;
+            border: 2px solid var(--card-border);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .card-back {
+            background: repeating-linear-gradient(
+                45deg,
+                #1a162b,
+                #1a162b 10px,
+                #221d3b 10px,
+                #221d3b 20px
+            );
+        }
+
+        .card-back::after {
+            content: "✧";
+            font-size: 3rem;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--card-bg);
+        }
+
+        .card-front {
+            background: linear-gradient(145deg, #252038, #181424);
+            transform: rotateY(180deg);
+            justify-content: space-between;
+        }
+
+        .card-suit {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        .card-name-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-name {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        .card-en {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .card-orientation {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .upright {
+            background-color: rgba(212, 175, 55, 0.15);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .reversed {
+            background-color: rgba(224, 108, 117, 0.15);
+            color: #e06c75;
+            border: 1px solid #e06c75;
+        }
+
+        .reversed-symbol {
+            display: inline-block;
+            transform: rotate(180deg);
+            font-size: 1.8rem;
+            color: #e06c75;
+            margin: 10px 0;
+        }
+
+        .upright-symbol {
+            font-size: 1.8rem;
+            color: var(--accent);
+            margin: 10px 0;
+        }
+
+        .pool {
+            display: none;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 1000px;
+            height: 300px;
+            position: relative;
+            overflow: hidden;          /* 扇面下半部分藏在框外 */
+            cursor: grab;
+            touch-action: pan-y;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+        }
+        .pool.active { display: block; }
+        .pool.dragging { cursor: grabbing; }
+        .fan {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 0;
+            height: 0;
+            transform-origin: 0 750px;  /* 圆心在容器下方 */
+            transform: rotate(var(--rot, 0deg));
+        }
+        .pool-card {
+            position: absolute;
+            left: -45px;
+            top: 30px;
+            width: 90px;
+            height: 150px;
+            border-radius: 9px;
+            border: 1.5px solid var(--card-border);
+            background: repeating-linear-gradient(45deg, #1a162b, #1a162b 8px, #221d3b 8px, #221d3b 16px);
+            box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.55);
+            transform-origin: 45px 720px;
+            transform: rotate(var(--r));
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            animation: fanOpen 0.8s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+        }
+        .pool-card::after {
+            content: "✧";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            font-size: 1.5rem;
+            opacity: 0.8;
+        }
+        .pool-card:hover {
+            transform: rotate(var(--r)) translateY(-26px);
+            box-shadow: 0 0 16px rgba(212, 175, 55, 0.6);
+            z-index: 1000 !important;
+        }
+        .pool-card.picked { visibility: hidden; }
+        @keyframes fanOpen {
+            from { transform: rotate(0deg); }
+        }        .card-container.placeholder {
+            border: 2px dashed var(--text-muted);
+            border-radius: 14px;
+            opacity: 0.4;
+            cursor: default;
+        }
+        .hint {
+            margin-top: 25px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>TAROT DIVINATION</h1>
+        <p class="subtitle">78张全牌库 · 密码学真随机洗牌 · 纯本地离线运行</p>
+    </header>
+
+    <div class="controls">
+        <select id="spreadSelect">
+            <option value="single">单张牌阵（每日指引 / 是非决策）</option>
+            <option value="three">三张牌阵（过去 · 现在 · 未来）</option>
+        </select>
+        <button id="drawBtn">洗牌</button>
+    </div>
+
+    <div class="board" id="board"></div>
+    <div class="pool" id="pool"></div>
+    <div class="hint" id="hintText">请在心中默念你的问题，然后点击“洗牌”</div>
+
+    <script>
+        const majorArcana = [
+            { name: "0 愚者", en: "The Fool", suit: "大阿卡纳" },
+            { name: "I 魔术师", en: "The Magician", suit: "大阿卡纳" },
+            { name: "II 女祭司", en: "The High Priestess", suit: "大阿卡纳" },
+            { name: "III 皇后", en: "The Empress", suit: "大阿卡纳" },
+            { name: "IV 皇帝", en: "The Emperor", suit: "大阿卡纳" },
+            { name: "V 教皇", en: "The Hierophant", suit: "大阿卡纳" },
+            { name: "VI 恋人", en: "The Lovers", suit: "大阿卡纳" },
+            { name: "VII 战车", en: "The Chariot", suit: "大阿卡纳" },
+            { name: "VIII 力量", en: "Strength", suit: "大阿卡纳" },
+            { name: "IX 隐士", en: "The Hermit", suit: "大阿卡纳" },
+            { name: "X 命运之轮", en: "Wheel of Fortune", suit: "大阿卡纳" },
+            { name: "XI 正义", en: "Justice", suit: "大阿卡纳" },
+            { name: "XII 倒吊人", en: "The Hanged Man", suit: "大阿卡纳" },
+            { name: "XIII 死神", en: "Death", suit: "大阿卡纳" },
+            { name: "XIV 节制", en: "Temperance", suit: "大阿卡纳" },
+            { name: "XV 恶魔", en: "The Devil", suit: "大阿卡纳" },
+            { name: "XVI 高塔", en: "The Tower", suit: "大阿卡纳" },
+            { name: "XVII 星星", en: "The Star", suit: "大阿卡纳" },
+            { name: "XVIII 月亮", en: "The Moon", suit: "大阿卡纳" },
+            { name: "XIX 太阳", en: "The Sun", suit: "大阿卡纳" },
+            { name: "XX 审判", en: "Judgement", suit: "大阿卡纳" },
+            { name: "XXI 世界", en: "The World", suit: "大阿卡纳" }
+        ];
+
+        const suits = [
+            { cn: "权杖", en: "Wands", desc: "小阿卡纳 · 火元素" },
+            { cn: "圣杯", en: "Cups", desc: "小阿卡纳 · 水元素" },
+            { cn: "宝剑", en: "Swords", desc: "小阿卡纳 · 风元素" },
+            { cn: "星币", en: "Pentacles", desc: "小阿卡纳 · 土元素" }
+        ];
+
+        const ranks = [
+            { cn: "王牌 (Ace)", en: "Ace" },
+            { cn: "二", en: "Two" },
+            { cn: "三", en: "Three" },
+            { cn: "四", en: "Four" },
+            { cn: "五", en: "Five" },
+            { cn: "六", en: "Six" },
+            { cn: "七", en: "Seven" },
+            { cn: "八", en: "Eight" },
+            { cn: "九", en: "Nine" },
+            { cn: "十", en: "Ten" },
+            { cn: "侍从", en: "Page" },
+            { cn: "骑士", en: "Knight" },
+            { cn: "王后", en: "Queen" },
+            { cn: "国王", en: "King" }
+        ];
+
+        const fullDeck = [...majorArcana];
+        suits.forEach(suit => {
+            ranks.forEach(rank => {
+                fullDeck.push({
+                    name: `${suit.cn}${rank.cn}`,
+                    en: `${rank.en} of ${suit.en}`,
+                    suit: suit.desc
+                });
+            });
+        });
+
+        // 密码学安全的随机整数 [0, max)
+        function secureRandInt(max) {
+            const limit = Math.floor(0x100000000 / max) * max;
+            const buf = new Uint32Array(1);
+            do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+            return buf[0] % max;
+        }
+
+        // Fisher-Yates 洗牌
+        function shuffle(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = secureRandInt(i + 1);
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        const spreads = {
+            single: ["指引"],
+            three: ["过去", "现在", "未来"]
+        };
+
+        const board = document.getElementById("board");
+        const pool = document.getElementById("pool");
+        const drawBtn = document.getElementById("drawBtn");
+        const spreadSelect = document.getElementById("spreadSelect");
+        const hintText = document.getElementById("hintText");
+
+        let deck = [];      // 洗好的牌 (含正逆位)
+        let picks = [];     // 已选的牌库下标
+        let titles = [];
+
+        function emptySlot(title) {
+            const slot = document.createElement("div");
+            slot.className = "slot";
+            slot.innerHTML = `<div class="slot-title">${title}</div><div class="card-container placeholder"></div>`;
+            return slot;
+        }
+
+        function filledSlot(title, item) {
+            const card = item.card, reversed = item.reversed;
+            const slot = document.createElement("div");
+            slot.className = "slot";
+            const symbol = reversed
+                ? '<div class="reversed-symbol">▲</div>'
+                : '<div class="upright-symbol">▲</div>';
+            slot.innerHTML = `
+                <div class="slot-title">${title}</div>
+                <div class="card-container">
+                    <div class="card">
+                        <div class="card-face card-back"></div>
+                        <div class="card-face card-front">
+                            <div class="card-suit">${card.suit}</div>
+                            <div class="card-name-group">
+                                ${symbol}
+                                <div class="card-name">${card.name}</div>
+                                <div class="card-en">${card.en}</div>
+                            </div>
+                            <div class="card-orientation ${reversed ? "reversed" : "upright"}">${reversed ? "逆位" : "正位"}</div>
+                        </div>
+                    </div>
+                </div>`;
+            const cardEl = slot.querySelector(".card");
+            slot.querySelector(".card-container").addEventListener("click", () => {
+                cardEl.classList.toggle("flipped");
+            });
+            return slot;
+        }
+
+        function renderBoard() {
+            board.innerHTML = "";
+            titles.forEach((t, i) => {
+                board.appendChild(i < picks.length ? filledSlot(t, deck[picks[i]]) : emptySlot(t));
+            });
+        }
+
+        function updateHint() {
+            if (picks.length < titles.length) {
+                hintText.textContent = `左右拖动转动牌阵,凭直觉选第 ${picks.length + 1} 张牌(${titles[picks.length]})`;
+            } else {
+                hintText.textContent = "选牌完成,点击牌面翻开";
+            }
+        }
+
+        function pickCard(idx, el) {
+            if (picks.length >= titles.length || picks.includes(idx)) return;
+            picks.push(idx);
+            el.classList.add("picked");
+            renderBoard();
+            updateHint();
+            if (picks.length === titles.length) {
+                setTimeout(() => { pool.innerHTML = ""; pool.classList.remove("active"); pool.style.height = ""; }, 300);
+            }
+        }
+
+        function startShuffle() {
+            titles = spreads[spreadSelect.value];
+            picks = [];
+            drawBtn.disabled = true;
+            hintText.textContent = "洗牌中……";
+            pool.innerHTML = "";
+            pool.classList.remove("active"); pool.style.height = "";
+            renderBoard();
+            board.classList.add("shuffling");
+
+            setTimeout(() => {
+                board.classList.remove("shuffling");
+                deck = shuffle(fullDeck).map(card => ({ card, reversed: secureRandInt(2) === 1 }));
+                const n = deck.length;
+                const fan = document.createElement("div");
+                fan.className = "fan";
+                deck.forEach((_, idx) => {
+                    const el = document.createElement("div");
+                    el.className = "pool-card";
+                    el.style.setProperty("--r", ((idx - (n - 1) / 2) * STEP).toFixed(2) + "deg");
+                    el.style.zIndex = idx;
+                    el.addEventListener("click", () => { if (!dragMoved) pickCard(idx, el); });
+                    fan.appendChild(el);
+                });
+                fanEl = fan;
+                setRot(0);                pool.appendChild(fan);
+                pool.classList.add("active");
+                drawBtn.disabled = false;
+                drawBtn.textContent = "重新洗牌";
+                updateHint();
+            }, 750);
+        }
+
+        // 牌阵转盘:左右拖动 / 滚轮转动
+        const STEP = 3.2;                       // 相邻两张牌的夹角(度)
+        const DEG_PER_PX = 180 / Math.PI / 720; // 拖 1px 对应转动角度(牌跟手)
+        let fanEl = null, rot = 0, dragMoved = false;
+
+        function maxRot() { return (deck.length - 1) * STEP / 2; }
+        function setRot(v) {
+            rot = Math.max(-maxRot(), Math.min(maxRot(), v));
+            if (fanEl) fanEl.style.setProperty("--rot", rot.toFixed(2) + "deg");
+        }
+
+        (function () {
+            let down = false, startX = 0, startRot = 0, lastX = 0, lastT = 0, vel = 0, raf = 0;
+            pool.addEventListener("pointerdown", e => {
+                cancelAnimationFrame(raf);
+                down = true; dragMoved = false; vel = 0;
+                startX = lastX = e.clientX; startRot = rot; lastT = performance.now();
+            });
+            window.addEventListener("pointermove", e => {
+                if (!down) return;
+                const dx = e.clientX - startX;
+                if (Math.abs(dx) > 5) { dragMoved = true; pool.classList.add("dragging"); }
+                if (!dragMoved) return;
+                setRot(startRot + dx * DEG_PER_PX);
+                const now = performance.now();
+                if (now > lastT) vel = (e.clientX - lastX) * DEG_PER_PX / (now - lastT);
+                lastX = e.clientX; lastT = now;
+            });
+            window.addEventListener("pointerup", () => {
+                if (!down) return;
+                down = false;
+                pool.classList.remove("dragging");
+                if (dragMoved) {                 // 惯性滑动
+                    let v = vel * 16;
+                    const tick = () => {
+                        v *= 0.94;
+                        if (Math.abs(v) < 0.02) return;
+                        setRot(rot + v);
+                        raf = requestAnimationFrame(tick);
+                    };
+                    raf = requestAnimationFrame(tick);
+                }
+                setTimeout(() => { dragMoved = false; }, 0);
+            });
+            pool.addEventListener("wheel", e => {
+                e.preventDefault();
+                setRot(rot - (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 0.05);
+            }, { passive: false });
+        })();
+
+        drawBtn.addEventListener("click", startShuffle);
+        spreadSelect.addEventListener("change", () => {
+            picks = []; deck = []; titles = [];
+            pool.innerHTML = ""; pool.classList.remove("active"); pool.style.height = "";
+            board.innerHTML = "";
+            drawBtn.textContent = "洗牌";
+            hintText.textContent = "请在心中默念你的问题,然后点击“洗牌”";
+        });
+    </script>
+</body>
+</html>
