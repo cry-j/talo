@@ -226,6 +226,10 @@
             color: #d7bd85;
             font-size: 0.9rem;
         }
+        .meaning-reading { margin-top: 20px; }
+        .meaning-reading-item { margin-top: 14px; }
+        .meaning-reading-item h4 { margin-bottom: 4px; color: #c9a65a; font-size: 0.95rem; font-weight: 500; }
+        .meaning-reading-item p { color: #cfcbc3; line-height: 1.8; overflow-wrap: anywhere; }
         .meaning-note {
             margin-top: 22px;
             padding-left: 14px;
@@ -530,12 +534,24 @@
             .pool { height: 280px; }
             .hint { height: auto; text-align: center; padding: 0 8px; }
             .meaning-modal { padding: 0; }
-            .meaning-dialog { width: 100%; height: 100dvh; max-height: 100dvh; padding: 42px 22px 32px; }
-            .meaning-close { margin: -26px -12px 0 0; }
-            .meaning-title { font-size: 2.4rem; }
-            .meaning-section { margin-top: 28px; }
-            .meaning-section h3 { font-size: 1.3rem; }
-            .meaning-overview { grid-template-columns: 1fr; gap: 18px; }
+            .meaning-dialog { width: 100%; height: 100dvh; max-height: 100dvh; padding: 32px 16px 24px; font-size: 0.875rem; }
+            .meaning-close { width: 36px; height: 36px; margin: -20px -8px 0 0; font-size: 1.4rem; }
+            .meaning-category { font-size: 0.75rem; }
+            .meaning-title { margin-top: 8px; font-size: 1.7rem; }
+            .meaning-subtitle, .meaning-drawn { margin-top: 6px; font-size: 0.8rem; }
+            .meaning-section { margin-top: 20px; }
+            .meaning-section h3 { margin-bottom: 10px; font-size: 1.05rem; }
+            .meaning-overview { grid-template-columns: 1fr; gap: 12px; padding: 12px 0; }
+            .meaning-preview h4 { margin-bottom: 4px; font-size: 0.9rem; }
+            .meaning-preview p { font-size: 0.85rem; line-height: 1.6; }
+            .meaning-switch button { min-width: 72px; padding: 6px 12px; font-size: 0.85rem; }
+            .meaning-keywords { gap: 6px; }
+            .meaning-keyword { padding: 4px 8px; font-size: 0.8rem; }
+            .meaning-reading { margin-top: 20px; }
+        .meaning-reading-item { margin-top: 14px; }
+        .meaning-reading-item h4 { margin-bottom: 4px; color: #c9a65a; font-size: 0.95rem; font-weight: 500; }
+        .meaning-reading-item p { color: #cfcbc3; line-height: 1.8; overflow-wrap: anywhere; }
+        .meaning-note { margin-top: 14px; font-size: 0.78rem; line-height: 1.6; }
         }
         button, select { -webkit-tap-highlight-color: transparent; }
     </style>
@@ -603,12 +619,18 @@
                 </div>
                 <h3 id="meaningDirectionTitle">正位关键词</h3>
                 <div class="meaning-keywords" id="meaningKeywords"></div>
+                <div class="meaning-reading" id="meaningReading"></div>
                 <p class="meaning-note">关键词用于启发联想，不代表对现实的确定预测。</p>
             </section>
         </article>
     </div>
 
     <script src="./card-meanings.js"></script>
+    <script src="./readings-major.js"></script>
+    <script src="./readings-wands.js"></script>
+    <script src="./readings-cups.js"></script>
+    <script src="./readings-swords.js"></script>
+    <script src="./readings-pentacles.js"></script>
     <script>
         const majorArcana = [
             { name: "0 愚者", en: "The Fool", suit: "大阿卡纳" },
@@ -912,6 +934,19 @@
             document.querySelectorAll(".meaning-switch button").forEach(button => {
                 button.setAttribute("aria-pressed", String(button.dataset.orientation === orientation));
             });
+            const reading = document.getElementById("meaningReading");
+            const texts = (window.TAROT_READINGS || {})[entry.name];
+            const labels = ["概述", "爱情", "事业", "财务", "健康"];
+            reading.replaceChildren(...(texts ? texts[orientation === "upright" ? 0 : 1].map((text, i) => {
+                const box = document.createElement("div");
+                box.className = "meaning-reading-item";
+                const h = document.createElement("h4");
+                h.textContent = labels[i];
+                const p = document.createElement("p");
+                p.textContent = text;
+                box.append(h, p);
+                return box;
+            }) : []));
             const keywordList = document.getElementById("meaningKeywords");
             keywordList.replaceChildren(...keywords.map(keyword => {
                 const chip = document.createElement("span");
