@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>私人塔罗抽卡台 (78张全牌版)</title>
+    <style>
+        :root {
+            --bg-color: #12101a;
+            --card-bg: #1e1a2e;
+            --card-border: #d4af37;
+            --text-main: #f3e9d2;
+            --text-muted: #a398b5;
+            --accent: #d4af37;
+            --accent-hover: #f0c84b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1f1a33 0%, var(--bg-color) 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--accent);
+            letter-spacing: 3px;
+            margin-bottom: 8px;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        select, button {
+            padding: 12px 24px;
+            font-size: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--card-border);
+            outline: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        select {
+            background-color: var(--card-bg);
+            color: var(--text-main);
+        }
+
+        button {
+            background-color: var(--accent);
+            color: #12101a;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        button:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(212, 175, 55, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .mobile-style-trigger { display: none; }
+        .style-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(8, 6, 14, 0.76);
+        }
+        .style-modal.open { display: flex; }
+        .style-dialog {
+            position: relative;
+            width: min(100%, 380px);
+            padding: 28px 20px 20px;
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            background: linear-gradient(160deg, #252038, #14111f);
+            box-shadow: 0 18px 55px rgba(0, 0, 0, 0.55);
+        }
+        .style-dialog h2 {
+            margin-bottom: 18px;
+            color: var(--accent);
+            font-size: 1.15rem;
+            text-align: center;
+        }
+        .style-close {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+        }
+        .style-options { display: grid; gap: 10px; }
+        .style-option {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid rgba(212, 175, 55, 0.45);
+            background: rgba(255, 255, 255, 0.03);
+            color: var(--text-main);
+            text-align: left;
+        }
+        .style-option[aria-pressed="true"] {
+            border-color: var(--accent);
+            background: rgba(212, 175, 55, 0.16);
+            color: var(--accent-hover);
+        }
+        .meaning-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(4, 5, 7, 0.88);
+        }
+        .meaning-modal.open { display: flex; }
+        body.meaning-open { overflow: hidden; }
+        .meaning-dialog {
+            position: relative;
+            width: min(100%, 900px);
+            max-height: 92dvh;
+            overflow-y: auto;
+            padding: 48px 40px 42px;
+            background: #0b0d10;
+            color: #e8e4db;
+            overscroll-behavior: contain;
+        }
+        .meaning-close {
+            position: sticky;
+            top: 0;
+            float: right;
+            z-index: 1;
+            width: 40px;
+            height: 40px;
+            margin: -30px -24px 0 0;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #b7b2aa;
+            font-size: 1.6rem;
+        }
+        .meaning-category { color: #c9a65a; font-size: 0.85rem; }
+        .meaning-title { margin-top: 16px; font-size: 3rem; font-weight: 400; }
+        .meaning-subtitle { margin-top: 8px; color: #99958e; font-size: 0.9rem; }
+        .meaning-drawn { margin-top: 10px; color: #c9a65a; font-size: 0.9rem; }
+        .meaning-section { margin-top: 34px; }
+        .meaning-section h3 { margin-bottom: 14px; font-size: 1.5rem; font-weight: 500; }
+        .meaning-overview {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 24px;
+            padding: 18px 0;
+            border-top: 1px solid #292b2e;
+        }
+        .meaning-preview h4 { margin-bottom: 8px; font-size: 1rem; font-weight: 500; }
+        .meaning-preview p { color: #aaa69f; line-height: 1.7; overflow-wrap: anywhere; }
+        .meaning-switch {
+            display: inline-flex;
+            margin-top: 4px;
+            padding: 2px;
+            border: 1px solid #292b2e;
+            border-radius: 4px;
+            background: #111317;
+        }
+        .meaning-switch button {
+            min-width: 88px;
+            padding: 9px 16px;
+            border: 0;
+            border-radius: 2px;
+            background: transparent;
+            color: #d7d2ca;
+            font-weight: 400;
+        }
+        .meaning-switch button[aria-pressed="true"] { background: #e8e4db; color: #151515; }
+        .meaning-keywords { display: flex; flex-wrap: wrap; gap: 8px; }
+        .meaning-keyword {
+            padding: 7px 10px;
+            border: 1px solid #3b3426;
+            border-radius: 4px;
+            background: #211e18;
+            color: #d7bd85;
+            font-size: 0.9rem;
+        }
+        .meaning-reading { margin-top: 20px; }
+        .meaning-reading-item { margin-top: 14px; }
+        .meaning-reading-item h4 { margin-bottom: 4px; color: #c9a65a; font-size: 0.95rem; font-weight: 500; }
+        .meaning-reading-item p { color: #cfcbc3; line-height: 1.8; overflow-wrap: anywhere; }
+        .meaning-note {
+            margin-top: 22px;
+            padding-left: 14px;
+            border-left: 2px solid #63563a;
+            color: #a7a29a;
+            font-size: 0.88rem;
+            line-height: 1.7;
+        }
+
+        .board {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        .slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 洗牌动画效果 */
+        @keyframes shuffleShake {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-8px) rotate(-3deg); }
+            50% { transform: translateX(8px) rotate(3deg); }
+            75% { transform: translateX(-4px) rotate(-1deg); }
+        }
+
+        .shuffling {
+            animation: shuffleShake 0.35s ease-in-out 2;
+        }
+
+        .slot-title {
+            font-size: 0.95rem;
+            color: var(--accent);
+            letter-spacing: 1px;
+        }
+
+        .card-container {
+            width: 220px;
+            height: 360px;
+            perspective: 1000px;
+            cursor: pointer;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 14px;
+            border: 2px solid var(--card-border);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .card-back {
+            background: repeating-linear-gradient(
+                45deg,
+                #1a162b,
+                #1a162b 10px,
+                #221d3b 10px,
+                #221d3b 20px
+            );
+        }
+
+        .card-back::after {
+            content: "✧";
+            font-size: 3rem;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--card-bg);
+        }
+
+        .card-front {
+            background: linear-gradient(145deg, #252038, #181424);
+            transform: rotateY(180deg);
+            justify-content: space-between;
+        }
+
+        .card-suit {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            letter-spacing: 1px;
+        }
+
+        .card-name-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-name {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        .card-en {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .card-orientation {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .upright {
+            background-color: rgba(212, 175, 55, 0.15);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .reversed {
+            background-color: rgba(224, 108, 117, 0.15);
+            color: #e06c75;
+            border: 1px solid #e06c75;
+        }
+
+        .reversed-symbol {
+            display: inline-block;
+            transform: rotate(180deg);
+            font-size: 1.8rem;
+            color: #e06c75;
+            margin: 10px 0;
+        }
+
+        .upright-symbol {
+            font-size: 1.8rem;
+            color: var(--accent);
+            margin: 10px 0;
+        }
+
+        .pool {
+            display: none;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 1000px;
+            height: 300px;
+            position: relative;
+            overflow: hidden;          /* 扇面下半部分藏在框外 */
+            cursor: grab;
+            touch-action: pan-y;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+            mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%);
+        }
+        .pool.active { display: block; }
+        .pool.dragging { cursor: grabbing; }
+        .fan {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: 0;
+            height: 0;
+            transform-origin: 0 750px;  /* 圆心在容器下方 */
+            transform: rotate(var(--rot, 0deg));
+        }
+        .pool-card {
+            position: absolute;
+            left: -45px;
+            top: 30px;
+            width: 90px;
+            height: 150px;
+            border-radius: 9px;
+            border: 1.5px solid var(--card-border);
+            background: repeating-linear-gradient(45deg, #1a162b, #1a162b 8px, #221d3b 8px, #221d3b 16px);
+            box-shadow: -2px 2px 8px rgba(0, 0, 0, 0.55);
+            transform-origin: 45px 720px;
+            transform: rotate(var(--r));
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            animation: fanOpen 0.8s cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+        }
+        .pool-card::after {
+            content: "✧";
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            font-size: 1.5rem;
+            opacity: 0.8;
+        }
+        @media (hover: hover) {
+            .pool-card:hover {
+                transform: rotate(var(--r)) translateY(-26px);
+                box-shadow: 0 0 16px rgba(212, 175, 55, 0.6);
+                z-index: 1000 !important;
+            }
+        }
+        .pool-card.selected {
+            transform: rotate(var(--r)) translateY(-40px);
+            box-shadow: 0 0 20px rgba(240, 200, 75, 0.9);
+            border-color: var(--accent-hover);
+            z-index: 1000 !important;
+        }
+        .pool-card.picked { visibility: hidden; }
+        @keyframes fanOpen {
+            from { transform: rotate(0deg); }
+        }        .card-container.placeholder {
+            border: 2px dashed var(--text-muted);
+            border-radius: 14px;
+            opacity: 0.4;
+            cursor: default;
+        }
+        .hint {
+            margin-top: 25px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            height: 20px;
+        }
+        /* 牌面简笔画 / 逆位倒转 / 牌背花纹 */
+        .card-icon { width: 120px; height: 120px; margin: 4px 0; }
+        .card-icon svg { width: 100%; height: 100%; }
+        .card-icon svg * { stroke: var(--accent); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .card-icon svg .f { fill: rgba(212, 175, 55, 0.25); }
+        body.plain .card-icon { display: none; }
+        .face-top { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; justify-content: space-between; width: 100%; }
+        .card-front.rev .card-icon { transform: rotate(180deg); }
+        .reversed-symbol, .upright-symbol { display: none; }
+        body.plain .reversed-symbol, body.plain .upright-symbol { display: inline-block; }
+        body.plain .face-top { display: contents; }
+        body.plain .card-front.rev .face-top { transform: none; }
+        body.plain .reversed-symbol, body.plain .upright-symbol { display: inline-block; }
+        body.plain .face-top { display: contents; }
+        body.plain .card-front.rev .face-top { transform: none; }
+        .card-back { box-shadow: inset 0 0 0 6px #1a162b, inset 0 0 0 7px rgba(212, 175, 55, 0.6), 0 10px 25px rgba(0, 0, 0, 0.5); }
+        .card-back::after { content: "☾"; font-size: 2.4rem; box-shadow: 0 0 0 6px rgba(212, 175, 55, 0.15), 0 0 0 7px rgba(212, 175, 55, 0.5); }
+        .pool-card { box-shadow: inset 0 0 0 3px #1a162b, inset 0 0 0 4px rgba(212, 175, 55, 0.5), -2px 2px 8px rgba(0, 0, 0, 0.55); }
+        .style-label { color: var(--text-muted); font-size: 0.85rem; display: flex; align-items: center; gap: 6px; }
+        /* ===== 符印风 ===== */
+        .seal-face { display: none; position: absolute; inset: 0; }
+        body.seal .seal-face { display: block; }
+        body.seal .face-top, body.seal .card-orientation { display: none; }
+        body.seal .card-front { padding: 0; border-width: 1px; background: linear-gradient(160deg, #181530, #0d0b17); }
+        .seal-svg { width: 100%; height: 100%; display: block; }
+        .seal-svg .frm * { fill: none; stroke: var(--accent); stroke-width: 1; }
+        .seal-svg .frm .d, .seal-svg .d { fill: var(--accent); stroke: none; }
+        .seal-svg .emb * { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+        .seal-svg .emb .f { fill: rgba(212, 175, 55, 0.16); }
+        .seal-svg .emb .d { fill: var(--accent); stroke: none; }
+        .seal-svg text { fill: var(--accent); font-family: "Cinzel", "Times New Roman", "Songti SC", "SimSun", serif; text-anchor: middle; }
+        .seal-svg .tag-r { fill: #e06c75; }
+        @media (max-width: 640px) {
+            .card-icon { width: 60px; height: 60px; margin: 0; }
+            body { padding: 24px 12px; }
+            h1 { font-size: 1.5rem; letter-spacing: 2px; }
+            .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; width: 100%; }
+            select, button { padding: 12px 16px; font-size: 1rem; }
+            #spreadSelect { grid-column: 1 / -1; width: 100%; }
+            #styleSelect { display: none; }
+            .mobile-style-trigger { display: block; width: 100%; padding: 12px 8px; font-size: 0.95rem; white-space: nowrap; }
+            #drawBtn { width: 100%; padding: 12px 8px; font-size: 0.95rem; white-space: nowrap; }
+            .board { gap: 14px; flex-wrap: nowrap; }
+            .card-container { width: min(30vw, 220px); height: calc(min(30vw, 220px) * 1.64); }
+            .card-face { padding: 8px; }
+            .card-name { font-size: 0.95rem; }
+            .card-en, .card-suit, .card-orientation { font-size: 0.65rem; }
+            .slot-title { font-size: 0.8rem; }
+            .pool { height: 280px; }
+            .hint { height: auto; text-align: center; padding: 0 8px; }
+            .meaning-modal { padding: 0; }
+            .meaning-dialog { width: 100%; height: 100dvh; max-height: 100dvh; padding: 32px 16px 24px; font-size: 0.875rem; }
+            .meaning-close { width: 36px; height: 36px; margin: -20px -8px 0 0; font-size: 1.4rem; }
+            .meaning-category { font-size: 0.75rem; }
+            .meaning-title { margin-top: 8px; font-size: 1.7rem; }
+            .meaning-subtitle, .meaning-drawn { margin-top: 6px; font-size: 0.8rem; }
+            .meaning-section { margin-top: 20px; }
+            .meaning-section h3 { margin-bottom: 10px; font-size: 1.05rem; }
+            .meaning-overview { grid-template-columns: 1fr; gap: 12px; padding: 12px 0; }
+            .meaning-preview h4 { margin-bottom: 4px; font-size: 0.9rem; }
+            .meaning-preview p { font-size: 0.85rem; line-height: 1.6; }
+            .meaning-switch button { min-width: 72px; padding: 6px 12px; font-size: 0.85rem; }
+            .meaning-keywords { gap: 6px; }
+            .meaning-keyword { padding: 4px 8px; font-size: 0.8rem; }
+            .meaning-reading { margin-top: 20px; }
+        .meaning-reading-item { margin-top: 14px; }
+        .meaning-reading-item h4 { margin-bottom: 4px; color: #c9a65a; font-size: 0.95rem; font-weight: 500; }
+        .meaning-reading-item p { color: #cfcbc3; line-height: 1.8; overflow-wrap: anywhere; }
+        .meaning-note { margin-top: 14px; font-size: 0.78rem; line-height: 1.6; }
+        }
+        button, select { -webkit-tap-highlight-color: transparent; }
+    </style>
+</head>
+<body class="plain">
+
+    <header>
+        <h1>TAROT DIVINATION</h1>
+        <p class="subtitle">78张全牌库 · 密码学真随机洗牌 · 纯本地离线运行</p>
+    </header>
+
+    <div class="controls">
+        <select id="spreadSelect">
+            <option value="single">单张牌阵（每日指引 / 是非决策）</option>
+            <option value="three">三张牌阵（过去 · 现在 · 未来）</option>
+        </select>
+        <select id="styleSelect" title="牌面风格">
+            <option value="seal">牌面：符印风</option>
+            <option value="icon">牌面：简笔画</option>
+            <option value="plain" selected>牌面：纯文字</option>
+        </select>
+        <button id="mobileStyleBtn" class="mobile-style-trigger" type="button" aria-haspopup="dialog" aria-expanded="false">牌面：纯文字</button>
+        <button id="drawBtn">洗牌</button>
+    </div>
+
+    <div class="style-modal" id="styleModal" aria-hidden="true">
+        <div class="style-dialog" role="dialog" aria-modal="true" aria-labelledby="styleDialogTitle">
+            <button class="style-close" id="closeStyleModal" type="button" aria-label="关闭">×</button>
+            <h2 id="styleDialogTitle">选择牌面</h2>
+            <div class="style-options">
+                <button class="style-option" type="button" data-style="seal" aria-pressed="false">符印风</button>
+                <button class="style-option" type="button" data-style="icon" aria-pressed="false">简笔画</button>
+                <button class="style-option" type="button" data-style="plain" aria-pressed="true">纯文字</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="board" id="board"></div>
+    <div class="pool" id="pool"></div>
+    <div class="hint" id="hintText">请在心中默念你的问题，然后点击“洗牌”</div>
+
+    <div class="meaning-modal" id="meaningModal" aria-hidden="true">
+        <article class="meaning-dialog" role="dialog" aria-modal="true" aria-labelledby="meaningTitle" tabindex="-1">
+            <button class="meaning-close" id="closeMeaningModal" type="button" aria-label="关闭牌义">×</button>
+            <p class="meaning-category" id="meaningCategory"></p>
+            <h2 class="meaning-title" id="meaningTitle"></h2>
+            <p class="meaning-subtitle" id="meaningSubtitle"></p>
+            <p class="meaning-drawn" id="meaningDrawn"></p>
+            <section class="meaning-section">
+                <div class="meaning-overview">
+                    <div class="meaning-preview">
+                        <h4>正位</h4>
+                        <p id="uprightPreview"></p>
+                    </div>
+                    <div class="meaning-preview">
+                        <h4>逆位</h4>
+                        <p id="reversedPreview"></p>
+                    </div>
+                </div>
+            </section>
+            <section class="meaning-section">
+                <div class="meaning-switch" role="group" aria-label="选择查看的牌面方向">
+                    <button type="button" data-orientation="upright" aria-pressed="true">正位</button>
+                    <button type="button" data-orientation="reversed" aria-pressed="false">逆位</button>
+                </div>
+                <h3 id="meaningDirectionTitle">正位关键词</h3>
+                <div class="meaning-keywords" id="meaningKeywords"></div>
+                <div class="meaning-reading" id="meaningReading"></div>
+                <p class="meaning-note">关键词用于启发联想，不代表对现实的确定预测。</p>
+            </section>
+        </article>
+    </div>
+
+    <script src="./card-meanings.js"></script>
+    <script src="./readings-major.js"></script>
+    <script src="./readings-wands.js"></script>
+    <script src="./readings-cups.js"></script>
+    <script src="./readings-swords.js"></script>
+    <script src="./readings-pentacles.js"></script>
+    <script>
+        const majorArcana = [
+            { name: "0 愚者", en: "The Fool", suit: "大阿卡纳" },
+            { name: "I 魔术师", en: "The Magician", suit: "大阿卡纳" },
+            { name: "II 女祭司", en: "The High Priestess", suit: "大阿卡纳" },
+            { name: "III 皇后", en: "The Empress", suit: "大阿卡纳" },
+            { name: "IV 皇帝", en: "The Emperor", suit: "大阿卡纳" },
+            { name: "V 教皇", en: "The Hierophant", suit: "大阿卡纳" },
+            { name: "VI 恋人", en: "The Lovers", suit: "大阿卡纳" },
+            { name: "VII 战车", en: "The Chariot", suit: "大阿卡纳" },
+            { name: "VIII 力量", en: "Strength", suit: "大阿卡纳" },
+            { name: "IX 隐士", en: "The Hermit", suit: "大阿卡纳" },
+            { name: "X 命运之轮", en: "Wheel of Fortune", suit: "大阿卡纳" },
+            { name: "XI 正义", en: "Justice", suit: "大阿卡纳" },
+            { name: "XII 倒吊人", en: "The Hanged Man", suit: "大阿卡纳" },
+            { name: "XIII 死神", en: "Death", suit: "大阿卡纳" },
+            { name: "XIV 节制", en: "Temperance", suit: "大阿卡纳" },
+            { name: "XV 恶魔", en: "The Devil", suit: "大阿卡纳" },
+            { name: "XVI 高塔", en: "The Tower", suit: "大阿卡纳" },
+            { name: "XVII 星星", en: "The Star", suit: "大阿卡纳" },
+            { name: "XVIII 月亮", en: "The Moon", suit: "大阿卡纳" },
+            { name: "XIX 太阳", en: "The Sun", suit: "大阿卡纳" },
+            { name: "XX 审判", en: "Judgement", suit: "大阿卡纳" },
+            { name: "XXI 世界", en: "The World", suit: "大阿卡纳" }
+        ];
+
+        const suits = [
+            { cn: "权杖", en: "Wands", desc: "小阿卡纳 · 火元素" },
+            { cn: "圣杯", en: "Cups", desc: "小阿卡纳 · 水元素" },
+            { cn: "宝剑", en: "Swords", desc: "小阿卡纳 · 风元素" },
+            { cn: "星币", en: "Pentacles", desc: "小阿卡纳 · 土元素" }
+        ];
+
+        const ranks = [
+            { cn: "王牌", en: "Ace" },
+            { cn: "二", en: "Two" },
+            { cn: "三", en: "Three" },
+            { cn: "四", en: "Four" },
+            { cn: "五", en: "Five" },
+            { cn: "六", en: "Six" },
+            { cn: "七", en: "Seven" },
+            { cn: "八", en: "Eight" },
+            { cn: "九", en: "Nine" },
+            { cn: "十", en: "Ten" },
+            { cn: "侍从", en: "Page" },
+            { cn: "骑士", en: "Knight" },
+            { cn: "王后", en: "Queen" },
+            { cn: "国王", en: "King" }
+        ];
+
+        const fullDeck = majorArcana.map((c, i) => ({ ...c, major: i }));
+        suits.forEach((suit, si) => {
+            ranks.forEach((rank, ri) => {
+                fullDeck.push({
+                    name: `${suit.cn}${rank.cn}`,
+                    en: `${rank.en} of ${suit.en}`,
+                    suit: suit.desc,
+                    s: si, r: ri
+                });
+            });
+        });
+
+        // ===== 简笔画图标 (viewBox 100x100) =====
+        function starPath(cx, cy, r, down) {
+            const pts = [];
+            for (let k = 0; k < 5; k++) {
+                const a = ((down ? 90 : -90) + 72 * k) * Math.PI / 180;
+                pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+            }
+            return [0, 2, 4, 1, 3].map((i, n) => (n ? "L" : "M") + pts[i][0].toFixed(1) + " " + pts[i][1].toFixed(1)).join(" ") + "Z";
+        }
+        function rays(cx, cy, r1, r2, n) {
+            let d = "";
+            for (let k = 0; k < n; k++) {
+                const a = k * 2 * Math.PI / n;
+                d += `M${(cx + r1 * Math.cos(a)).toFixed(1)} ${(cy + r1 * Math.sin(a)).toFixed(1)}L${(cx + r2 * Math.cos(a)).toFixed(1)} ${(cy + r2 * Math.sin(a)).toFixed(1)}`;
+            }
+            return `<path d="${d}"/>`;
+        }
+        const majorIcons = [
+            /*0 愚者*/ `<circle cx="76" cy="20" r="8"/><path d="M5 85 L35 70 L55 70 L55 90"/><circle cx="42" cy="34" r="6"/><path d="M42 40 L42 60 L34 74 M42 60 L50 70 M42 46 L58 34 M58 34 L68 24"/><circle cx="70" cy="22" r="0"/>`,
+            /*I 魔术师*/ `<circle cx="42" cy="18" r="8"/><circle cx="58" cy="18" r="8"/><path d="M50 30 L50 62 M50 38 L34 52 M50 38 L68 24"/><path d="M20 72 H80 M26 72 V90 M74 72 V90"/>`,
+            /*II 女祭司*/ `<path d="M20 15 V90 M80 15 V90 M14 15 H26 M74 15 H86"/><path d="M50 30 A18 18 0 1 0 50 66 A14 14 0 1 1 50 30Z" class="f"/>`,
+            /*III 皇后*/ `<circle cx="50" cy="34" r="16" class="f"/><path d="M50 50 V84 M36 68 H64"/><path d="M34 12 L42 20 L50 10 L58 20 L66 12"/>`,
+            /*IV 皇帝*/ `<path d="M28 34 C28 10 50 10 50 32 C50 10 72 10 72 34"/><path d="M50 32 V60"/><rect x="26" y="60" width="48" height="26" class="f"/><path d="M26 74 H74"/>`,
+            /*V 教皇*/ `<path d="M50 8 V92 M38 20 H62 M32 36 H68 M26 52 H74"/>`,
+            /*VI 恋人*/ `<path d="M50 80 C8 52 22 14 50 36 C78 14 92 52 50 80Z" class="f"/><circle cx="50" cy="12" r="0"/>`,
+            /*VII 战车*/ `<path d="M18 30 L50 12 L82 30 Z"/><path d="M26 30 V62 M74 30 V62 M20 62 H80"/><circle cx="34" cy="74" r="12"/><circle cx="66" cy="74" r="12"/>${rays(34, 74, 3, 12, 6)}${rays(66, 74, 3, 12, 6)}`,
+            /*VIII 力量*/ `<circle cx="38" cy="18" r="8"/><circle cx="62" cy="18" r="8"/><circle cx="50" cy="62" r="18" class="f"/>${rays(50, 62, 20, 30, 12)}<path d="M42 58 H44 M56 58 H58 M44 70 Q50 75 56 70"/>`,
+            /*IX 隐士*/ `<path d="M50 8 V90"/><path d="M34 34 L50 24 L66 34 V56 L50 66 L34 56Z" class="f"/><path d="${starPath(50, 46, 8, false)}"/>`,
+            /*X 命运之轮*/ `<circle cx="50" cy="50" r="34"/><circle cx="50" cy="50" r="10"/>${rays(50, 10, 34, 34, 8)}${rays(50, 50, 10, 34, 8)}`,
+            /*XI 正义*/ `<path d="M50 8 V90 M20 26 H80 M20 26 L10 52 H30 Z M80 26 L70 52 H90 Z M36 90 H64"/>`,
+            /*XII 倒吊人*/ `<path d="M14 12 H86 M50 12 V34"/><circle cx="50" cy="72" r="8"/><path d="M50 34 V64 M50 44 L36 56 M50 44 L64 56 M44 34 L56 34"/>`,
+            /*XIII 死神*/ `<circle cx="50" cy="40" r="26" class="f"/><circle cx="40" cy="38" r="6"/><circle cx="60" cy="38" r="6"/><path d="M50 48 L46 56 H54Z M34 66 V86 H66 V66 M44 70 V86 M56 70 V86"/>`,
+            /*XIV 节制*/ `<path d="M14 30 H34 L32 50 H16Z M66 62 H86 L84 82 H68Z"/><path d="M34 36 C50 20 50 60 66 66"/><path d="M50 8 V14 M47 11 H53"/>`,
+            /*XV 恶魔*/ `<circle cx="50" cy="52" r="34"/><path d="${starPath(50, 52, 30, true)}" class="f"/>`,
+            /*XVI 高塔*/ `<path d="M32 90 V36 H68 V90 M28 36 V24 H36 V30 H44 V24 H56 V30 H64 V24 H72 V36 M42 56 H46 V66 H42Z"/><path d="M80 6 L66 28 L76 28 L62 50" />`,
+            /*XVII 星星*/ `<path d="${starPath(50, 44, 30, false)}" class="f"/>${rays(50, 44, 34, 40, 8)}<path d="M20 86 Q35 78 50 86 T80 86"/>`,
+            /*XVIII 月亮*/ `<path d="M54 14 A24 24 0 1 0 54 62 A18 18 0 1 1 54 14Z" class="f"/><path d="M14 74 Q28 66 42 74 T70 74 T96 74 M14 88 Q28 80 42 88 T70 88 T96 88"/>`,
+            /*XIX 太阳*/ `<circle cx="50" cy="50" r="18" class="f"/>${rays(50, 50, 24, 40, 16)}`,
+            /*XX 审判*/ `<path d="M18 62 L66 34 L66 70 Z" class="f"/><path d="M66 34 Q86 22 92 40 M66 70 Q86 82 92 64 M72 52 H94"/>${rays(30, 24, 6, 12, 5)}`,
+            /*XXI 世界*/ `<ellipse cx="50" cy="50" rx="26" ry="38"/><circle cx="50" cy="34" r="6"/><path d="M50 40 V62 L42 76 M50 62 L58 76 M50 46 L38 54 M50 46 L62 54"/><path d="M10 10 H20 M80 10 H90 M10 90 H20 M80 90 H90"/>`
+        ];
+        // 花色符号 (以原点为中心,约 ±10)
+        const suitSymbols = [
+            `<path d="M0 -11 V11 M0 -3 L-5 -8 M0 3 L5 -2 M0 -9 L4 -13"/>`,                       // 权杖
+            `<path d="M-7 -7 H7 C7 2 3 5 0 5 C-3 5 -7 2 -7 -7Z M0 5 V10 M-4 10 H4" class="f"/>`,   // 圣杯
+            `<path d="M0 -12 V6 M-5 4 H5 M0 6 V12 M-2 -10 L0 -13 L2 -10"/>`,                       // 宝剑
+            `<circle r="9" class="f"/><path d="${starPath(0, 0, 6.5, false)}"/>`                    // 星币
+        ];
+        const pipLayouts = {
+            1: [[50, 50]],
+            2: [[50, 28], [50, 72]],
+            3: [[50, 20], [50, 50], [50, 80]],
+            4: [[32, 30], [68, 30], [32, 70], [68, 70]],
+            5: [[32, 30], [68, 30], [50, 50], [32, 70], [68, 70]],
+            6: [[32, 22], [68, 22], [32, 50], [68, 50], [32, 78], [68, 78]],
+            7: [[32, 22], [68, 22], [50, 36], [32, 50], [68, 50], [32, 78], [68, 78]],
+            8: [[32, 22], [68, 22], [50, 36], [32, 50], [68, 50], [50, 64], [32, 78], [68, 78]],
+            9: [[32, 16], [68, 16], [32, 39], [68, 39], [50, 50], [32, 61], [68, 61], [32, 84], [68, 84]],
+            10: [[32, 16], [68, 16], [50, 28], [32, 39], [68, 39], [32, 61], [68, 61], [50, 72], [32, 84], [68, 84]]
+        };
+        const crowns = [
+            `<path d="M42 22 L50 8 L58 22"/>`,                                     // 侍从:尖帽
+            `<path d="M34 24 A16 16 0 0 1 66 24 Z"/><path d="M50 8 V14"/>`,         // 骑士:头盔
+            `<path d="M32 26 L36 10 L44 20 L50 8 L56 20 L64 10 L68 26Z" class="f"/>`, // 王后
+            `<path d="M28 26 L30 8 L40 18 L50 6 L60 18 L70 8 L72 26Z" class="f"/><path d="M28 30 H72"/>` // 国王
+        ];
+        function cardIconSVG(card) {
+            let body;
+            if (card.major !== undefined) {
+                body = majorIcons[card.major];
+            } else if (card.r <= 9) {
+                const n = card.r + 1, sc = n === 1 ? 3 : (n >= 7 ? 1.05 : 1.4);
+                body = pipLayouts[n].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(${sc})">${suitSymbols[card.s]}</g>`).join("");
+            } else {
+                body = crowns[card.r - 10] + `<g transform="translate(50 62) scale(2.4)">${suitSymbols[card.s]}</g>`;
+            }
+            return `<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`;
+        }
+
+
+        // ===== 符印风 (以原点为中心,半径约 50) =====
+        const dotS = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r || 2}" class="d"/>`;
+        const sealMajor = [
+            /*0 愚者*/ `<circle r="34"/><path d="M0 -22 L19 11 H-19Z" class="f"/>${dotS(0,-44,3)}<path d="M-40 42 H-10 L0 36 L10 42 H40" stroke-dasharray="3 3"/>`,
+            /*I 魔术师*/ `<path d="M0 -26 C-12 -42 -34 -38 -34 -26 C-34 -14 -12 -10 0 -26 C12 -42 34 -38 34 -26 C34 -14 12 -10 0 -26Z"/><path d="M0 -8 V44 M-26 22 H26"/>${dotS(-20,34,2.5)}${dotS(-7,34,2.5)}${dotS(7,34,2.5)}${dotS(20,34,2.5)}`,
+            /*II 女祭司*/ `<path d="M-36 -44 V44 M36 -44 V44 M-42 -44 H-30 M30 -44 H42"/><path d="M8 -26 A26 26 0 1 0 8 26 A20 20 0 1 1 8 -26Z" class="f"/>`,
+            /*III 皇后*/ `<circle cy="-14" r="17"/><path d="M0 3 V44 M-15 26 H15"/>${dotS(0,-14,3)}`,
+            /*IV 皇帝*/ `<rect x="-26" y="-26" width="52" height="52"/><path d="M0 -38 L38 0 L0 38 L-38 0Z"/><circle r="9"/>${dotS(0,0,3)}`,
+            /*V 教皇*/ `<path d="M0 -46 V46 M-12 -32 H12 M-22 -18 H22 M-32 -4 H32"/>${dotS(0,-48,2.5)}`,
+            /*VI 恋人*/ `<circle cx="-14" r="26"/><circle cx="14" r="26"/>${dotS(0,-42,2.5)}${dotS(0,0,3)}`,
+            /*VII 战车*/ `<path d="M-38 -6 H38 L0 -42Z"/><circle cx="-22" cy="20" r="16"/><circle cx="22" cy="20" r="16"/>${rays(-22,20,0,16,4)}${rays(22,20,0,16,4)}`,
+            /*VIII 力量*/ `<circle cy="12" r="20"/>${rays(0,12,25,33,16)}<path d="M0 -30 C-8 -40 -22 -38 -22 -30 C-22 -22 -8 -20 0 -30 C8 -40 22 -38 22 -30 C22 -22 8 -20 0 -30Z"/>`,
+            /*IX 隐士*/ `<path d="M0 -24 L21 12 H-21Z"/><path d="M0 24 L21 -12 H-21Z"/>${dotS(0,0,2.5)}<path d="M0 -50 V50" stroke-dasharray="2 4"/>`,
+            /*X 命运之轮*/ `<circle r="34"/><circle r="10"/>${rays(0,0,10,34,8)}${dotS(0,-43,2.5)}${dotS(0,43,2.5)}${dotS(-43,0,2.5)}${dotS(43,0,2.5)}`,
+            /*XI 正义*/ `<path d="M0 -46 V46 M-34 -28 H34 M-34 -28 L-44 4 M-34 -28 L-24 4 M34 -28 L24 4 M34 -28 L44 4 M-14 46 H14"/><path d="M-46 4 A12 12 0 0 0 -22 4Z M22 4 A12 12 0 0 0 46 4Z" class="f"/>`,
+            /*XII 倒吊人*/ `<path d="M-30 -44 H30 M0 -44 V-22"/><path d="M-18 -22 H18 L0 14Z"/><circle cy="30" r="8"/><circle cy="30" r="13" stroke-dasharray="2 3"/>`,
+            /*XIII 死神*/ [0,1,2,3,4].map(k => `<ellipse cy="-20" rx="9" ry="20" transform="rotate(${k*72})"/>`).join("") + dotS(0,0,3),
+            /*XIV 节制*/ `<path d="M-26 -38 H26 L0 0Z M-26 38 H26 L0 0Z"/>${dotS(0,0,2.5)}<path d="M-38 -38 V38 M38 -38 V38" stroke-dasharray="2 4"/>`,
+            /*XV 恶魔*/ `<circle r="34"/><path d="${starPath(0,2,30,true)}" class="f"/>${dotS(0,-44,2.5)}`,
+            /*XVI 高塔*/ `<path d="M-16 46 V-6 H16 V46 M-20 -6 V-18 H-10 V-12 H-4 V-18 H4 V-12 H10 V-18 H20 V-6"/><path d="M34 -46 L14 -16 L26 -16 L6 20"/>${dotS(-30,-30,2)}${dotS(-38,10,2)}${dotS(36,30,2)}`,
+            /*XVII 星星*/ `<rect x="-22" y="-22" width="44" height="44"/><rect x="-22" y="-22" width="44" height="44" transform="rotate(45)"/><circle r="8"/>${dotS(0,0,2.5)}${dotS(-44,-30,2)}${dotS(44,-30,2)}${dotS(-40,34,2)}${dotS(40,34,2)}`,
+            /*XVIII 月亮*/ `<path d="M14 -37.5 A40 40 0 1 0 14 37.5 A40 40 0 0 1 14 -37.5Z" class="f"/><path d="M0 0 Q14 -10 28 0 Q14 10 0 0Z"/>${dotS(14,0,3)}${dotS(36,-24,1.8)}${dotS(38,24,1.8)}`,
+            /*XIX 太阳*/ `<rect x="-24" y="-24" width="48" height="48"/><path d="M0 -38 L38 0 L0 38 L-38 0Z"/><circle r="15"/><circle r="7"/>${dotS(0,0,2.5)}<path d="M-34 -34 L-26 -26 M34 -34 L26 -26 M-34 34 L-26 26 M34 34 L26 26"/>`,
+            /*XX 审判*/ `<path d="M-40 6 L4 -14 V26Z" class="f"/><path d="M14 -20 A28 28 0 0 1 14 32 M24 -30 A42 42 0 0 1 24 42"/>`,
+            /*XXI 世界*/ `<ellipse rx="28" ry="42"/><ellipse rx="22" ry="36" stroke-dasharray="2 3"/><path d="M0 -16 L14 0 L0 16 L-14 0Z" class="f"/>${dotS(0,0,2.5)}${dotS(0,-50,2.5)}${dotS(0,50,2.5)}`
+        ];
+        const romans = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+        function sealSVG(card, reversed) {
+            let top, bottom, emb;
+            if (card.major !== undefined) {
+                const m = card.name.match(/^(\S+)\s+(.+)$/);
+                top = m[1]; bottom = m[2];
+                emb = sealMajor[card.major];
+            } else {
+                top = card.r <= 9 ? romans[card.r] : ranks[card.r].cn;
+                bottom = card.name;
+                const body = card.r <= 9
+                    ? pipLayouts[card.r + 1].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(${card.r === 0 ? 3 : (card.r >= 6 ? 1.05 : 1.4)})">${suitSymbols[card.s]}</g>`).join("")
+                    : crowns[card.r - 10] + `<g transform="translate(50 62) scale(2.4)">${suitSymbols[card.s]}</g>`;
+                emb = `<g transform="translate(-45 -45) scale(.9)">${body}</g>`;
+            }
+            const star = (x, y) => `<path d="M${x} ${y-8} Q${x} ${y} ${x+8} ${y} Q${x} ${y} ${x} ${y+8} Q${x} ${y} ${x-8} ${y} Q${x} ${y} ${x} ${y-8}Z" class="d"/>`;
+            const tag = reversed ? `<text class="tag-r" x="110" y="284" font-size="15" font-weight="bold" letter-spacing="2">逆位</text>` : `<text x="110" y="284" font-size="15" font-weight="bold" letter-spacing="2">正位</text>`;
+            return `<svg class="seal-svg" viewBox="0 0 220 360" aria-hidden="true">
+                <g>
+                    <g class="frm"><rect x="7" y="7" width="206" height="346" rx="9"/><rect x="13" y="13" width="194" height="334" rx="6" stroke-dasharray="2 3" opacity=".6"/>${star(24,24)}${star(196,24)}${star(24,336)}${star(196,336)}</g>
+                    <text x="110" y="56" font-size="17" letter-spacing="4">${top}</text>
+                    <g class="emb" transform="translate(110 168)${reversed ? ' rotate(180)' : ''}"><circle r="60"/><circle r="66" stroke-dasharray="1 4" opacity=".8"/>${emb}</g>
+                    <path d="M110 250 l4 7 -4 7 -4 -7z" class="d"/>
+                    <text x="110" y="330" font-size="18" letter-spacing="5">${bottom}</text>
+                </g>${tag}</svg>`;
+        }
+        // 震动反馈 (Android 支持, iOS Safari 不支持)
+        function vib(p) { if (navigator.vibrate) navigator.vibrate(p); }
+
+        // 密码学安全的随机整数 [0, max)
+        function secureRandInt(max) {
+            const limit = Math.floor(0x100000000 / max) * max;
+            const buf = new Uint32Array(1);
+            do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
+            return buf[0] % max;
+        }
+
+        // Fisher-Yates 洗牌
+        function shuffle(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = secureRandInt(i + 1);
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        const spreads = {
+            single: ["指引"],
+            three: ["过去", "现在", "未来"]
+        };
+
+        const board = document.getElementById("board");
+        const pool = document.getElementById("pool");
+        const drawBtn = document.getElementById("drawBtn");
+        const spreadSelect = document.getElementById("spreadSelect");
+        const hintText = document.getElementById("hintText");
+        const meaningModal = document.getElementById("meaningModal");
+        const meaningDialog = meaningModal.querySelector(".meaning-dialog");
+        let meaningReturnFocus = null;
+        let activeMeaningEntry = null;
+
+        const canHover = window.matchMedia("(hover: hover)").matches;
+        let deck = [];      // 洗好的牌 (含正逆位)
+        let picks = [];     // 已选的牌库下标
+        let titles = [];
+
+        function emptySlot(title) {
+            const slot = document.createElement("div");
+            slot.className = "slot";
+            slot.innerHTML = `<div class="slot-title">${title}</div><div class="card-container placeholder"></div>`;
+            return slot;
+        }
+
+        function filledSlot(title, item) {
+            const card = item.card, reversed = item.reversed;
+            const slot = document.createElement("div");
+            slot.className = "slot";
+            const symbol = reversed
+                ? '<div class="reversed-symbol">▲</div>'
+                : '<div class="upright-symbol">▲</div>';
+            slot.innerHTML = `
+                <div class="slot-title">${title}</div>
+                <div class="card-container">
+                    <div class="card">
+                        <div class="card-face card-back"></div>
+                        <div class="card-face card-front${reversed ? " rev" : ""}">
+                            <div class="seal-face">${sealSVG(card, reversed)}</div>
+                            <div class="face-top">
+                                <div class="card-suit">${card.suit}</div>
+                                <div class="card-icon">${cardIconSVG(card)}</div>
+                                <div class="card-name-group">
+                                    ${symbol}
+                                    <div class="card-name">${card.name}</div>
+                                    <div class="card-en">${card.en}</div>
+                                </div>
+                            </div>
+                            <div class="card-orientation ${reversed ? "reversed" : "upright"}">${reversed ? "逆位" : "正位"}</div>
+                        </div>
+                    </div>
+                </div>`;
+            const cardEl = slot.querySelector(".card");
+            const cardContainer = slot.querySelector(".card-container");
+            cardContainer.tabIndex = 0;
+            cardContainer.setAttribute("role", "button");
+            cardContainer.setAttribute("aria-label", `翻开${title}牌：${card.name}`);
+            const reveal = () => {
+                const wasFlipped = cardEl.classList.contains("flipped");
+                cardEl.classList.add("flipped");
+                vib(20);
+                if (wasFlipped) openMeaning(item, title, cardContainer);
+            };
+            cardContainer.addEventListener("click", reveal);
+            cardContainer.addEventListener("keydown", e => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    reveal();
+                }
+            });
+            return slot;
+        }
+
+        function findCardMeaning(card) {
+            const name = card.major !== undefined
+                ? (card.major === 0 ? "愚人" : card.name.replace(/^\S+\s+/, ""))
+                : card.name;
+            return window.TAROT_MEANINGS.find(entry => entry.name === name);
+        }
+
+        function setMeaningOrientation(orientation, entry) {
+            const keywords = entry[orientation];
+            document.getElementById("meaningDirectionTitle").textContent = `${orientation === "upright" ? "正位" : "逆位"}关键词`;
+            document.querySelectorAll(".meaning-switch button").forEach(button => {
+                button.setAttribute("aria-pressed", String(button.dataset.orientation === orientation));
+            });
+            const reading = document.getElementById("meaningReading");
+            const texts = (window.TAROT_READINGS || {})[entry.name];
+            const labels = ["概述", "爱情", "事业", "财务", "健康"];
+            reading.replaceChildren(...(texts ? texts[orientation === "upright" ? 0 : 1].map((text, i) => {
+                const box = document.createElement("div");
+                box.className = "meaning-reading-item";
+                const h = document.createElement("h4");
+                h.textContent = labels[i];
+                const p = document.createElement("p");
+                p.textContent = text;
+                box.append(h, p);
+                return box;
+            }) : []));
+            const keywordList = document.getElementById("meaningKeywords");
+            keywordList.replaceChildren(...keywords.map(keyword => {
+                const chip = document.createElement("span");
+                chip.className = "meaning-keyword";
+                chip.textContent = keyword;
+                return chip;
+            }));
+        }
+
+        function openMeaning(item, position, returnFocus) {
+            const entry = findCardMeaning(item.card);
+            if (!entry) {
+                hintText.textContent = `未找到「${item.card.name}」的牌义数据`;
+                return;
+            }
+            meaningReturnFocus = returnFocus;
+            activeMeaningEntry = entry;
+            document.getElementById("meaningCategory").textContent = entry.category;
+            document.getElementById("meaningTitle").textContent = entry.name;
+            document.getElementById("meaningSubtitle").textContent = "正逆位关键词参考";
+            document.getElementById("meaningDrawn").textContent = `牌位：${position} · 抽到：${item.reversed ? "逆位" : "正位"}`;
+            document.getElementById("uprightPreview").textContent = entry.upright.join("、");
+            document.getElementById("reversedPreview").textContent = entry.reversed.join("、");
+            setMeaningOrientation(item.reversed ? "reversed" : "upright", entry);
+            meaningModal.classList.add("open");
+            meaningModal.setAttribute("aria-hidden", "false");
+            document.body.classList.add("meaning-open");
+            meaningDialog.focus();
+        }
+
+        function closeMeaning() {
+            meaningModal.classList.remove("open");
+            meaningModal.setAttribute("aria-hidden", "true");
+            document.body.classList.remove("meaning-open");
+            activeMeaningEntry = null;
+            if (meaningReturnFocus) meaningReturnFocus.focus();
+        }
+
+        document.querySelectorAll(".meaning-switch button").forEach(button => {
+            button.addEventListener("click", () => {
+                if (activeMeaningEntry) setMeaningOrientation(button.dataset.orientation, activeMeaningEntry);
+            });
+        });
+        document.getElementById("closeMeaningModal").addEventListener("click", closeMeaning);
+        meaningModal.addEventListener("click", e => {
+            if (e.target === meaningModal) closeMeaning();
+        });
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape" && meaningModal.classList.contains("open")) closeMeaning();
+        });
+
+        function renderBoard() {
+            board.innerHTML = "";
+            titles.forEach((t, i) => {
+                board.appendChild(i < picks.length ? filledSlot(t, deck[picks[i]]) : emptySlot(t));
+            });
+        }
+
+        function updateHint() {
+            if (picks.length < titles.length) {
+                hintText.textContent = `左右拖动转动牌阵,凭直觉选第 ${picks.length + 1} 张牌(${titles[picks.length]})`;
+            } else {
+                hintText.textContent = "选牌完成,点击牌面翻开";
+            }
+        }
+
+        function pickCard(idx, el) {
+            if (picks.length >= titles.length || picks.includes(idx)) return;
+            picks.push(idx);
+            vib(45);
+            el.classList.add("picked");
+            renderBoard();
+            updateHint();
+            if (picks.length === titles.length) {
+                setTimeout(() => { pool.innerHTML = ""; pool.classList.remove("active"); pool.style.height = ""; }, 300);
+            }
+        }
+
+        function startShuffle() {
+            titles = spreads[spreadSelect.value];
+            picks = [];
+            drawBtn.disabled = true;
+            hintText.textContent = "洗牌中……";
+            vib([30, 50, 30, 50, 30]);
+            pool.innerHTML = "";
+            pool.classList.remove("active"); pool.style.height = "";
+            renderBoard();
+            board.classList.add("shuffling");
+
+            setTimeout(() => {
+                board.classList.remove("shuffling");
+                deck = shuffle(fullDeck).map(card => ({ card, reversed: secureRandInt(2) === 1 }));
+                const n = deck.length;
+                const fan = document.createElement("div");
+                fan.className = "fan";
+                deck.forEach((_, idx) => {
+                    const el = document.createElement("div");
+                    el.className = "pool-card";
+                    el.style.setProperty("--r", ((idx - (n - 1) / 2) * STEP).toFixed(2) + "deg");
+                    el.style.zIndex = idx;
+                    el.addEventListener("click", () => {
+                    if (dragMoved) return;
+                    if (!canHover) {            // 触屏:先点选中凸起,再点同一张确认
+                        if (!el.classList.contains("selected")) {
+                            fan.querySelectorAll(".selected").forEach(x => x.classList.remove("selected"));
+                            el.classList.add("selected");
+                            vib(15);
+                            hintText.textContent = "再点一次这张凸起的牌确认选择,或滑动换一张";
+                            return;
+                        }
+                        el.classList.remove("selected");
+                    }
+                    pickCard(idx, el);
+                });
+                    fan.appendChild(el);
+                });
+                fanEl = fan;
+                setRot(0);
+                pool.appendChild(fan);
+                pool.classList.add("active");
+                drawBtn.disabled = false;
+                drawBtn.textContent = "重新洗牌";
+                updateHint();
+            }, 750);
+        }
+
+        // 牌阵转盘:左右拖动 / 滚轮转动
+        const STEP = 3.2;                       // 相邻两张牌的夹角(度)
+        const DEG_PER_PX = 180 / Math.PI / 720; // 拖 1px 对应转动角度(牌跟手)
+        let fanEl = null, rot = 0, dragMoved = false;
+
+        function maxRot() { return (deck.length - 1) * STEP / 2; }
+        function setRot(v) {
+            rot = Math.max(-maxRot(), Math.min(maxRot(), v));
+            if (fanEl) fanEl.style.setProperty("--rot", rot.toFixed(2) + "deg");
+        }
+
+        (function () {
+            let down = false, startX = 0, startRot = 0, lastX = 0, lastT = 0, vel = 0, raf = 0;
+            pool.addEventListener("pointerdown", e => {
+                cancelAnimationFrame(raf);
+                down = true; dragMoved = false; vel = 0;
+                startX = lastX = e.clientX; startRot = rot; lastT = performance.now();
+            });
+            window.addEventListener("pointermove", e => {
+                if (!down) return;
+                const dx = e.clientX - startX;
+                if (Math.abs(dx) > 5) { dragMoved = true; pool.classList.add("dragging"); }
+                if (!dragMoved) return;
+                setRot(startRot + dx * DEG_PER_PX);
+                const now = performance.now();
+                if (now > lastT) vel = (e.clientX - lastX) * DEG_PER_PX / (now - lastT);
+                lastX = e.clientX; lastT = now;
+            });
+            window.addEventListener("pointerup", () => {
+                if (!down) return;
+                down = false;
+                pool.classList.remove("dragging");
+                if (dragMoved) {                 // 惯性滑动
+                    let v = vel * 16;
+                    const tick = () => {
+                        v *= 0.94;
+                        if (Math.abs(v) < 0.02) return;
+                        setRot(rot + v);
+                        raf = requestAnimationFrame(tick);
+                    };
+                    raf = requestAnimationFrame(tick);
+                }
+                setTimeout(() => { dragMoved = false; }, 0);
+            });
+            pool.addEventListener("wheel", e => {
+                e.preventDefault();
+                setRot(rot - (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) * 0.05);
+            }, { passive: false });
+        })();
+
+        const styleSelect = document.getElementById("styleSelect");
+        const mobileStyleBtn = document.getElementById("mobileStyleBtn");
+        const styleModal = document.getElementById("styleModal");
+        const styleNames = { seal: "符印风", icon: "简笔画", plain: "纯文字" };
+
+        function setCardStyle(style) {
+            document.body.classList.toggle("seal", style === "seal");
+            document.body.classList.toggle("plain", style === "plain");
+            styleSelect.value = style;
+            mobileStyleBtn.textContent = `牌面：${styleNames[style]}`;
+            document.querySelectorAll(".style-option").forEach(option => {
+                option.setAttribute("aria-pressed", String(option.dataset.style === style));
+            });
+        }
+
+        function closeStyleModal() {
+            styleModal.classList.remove("open");
+            styleModal.setAttribute("aria-hidden", "true");
+            mobileStyleBtn.setAttribute("aria-expanded", "false");
+            mobileStyleBtn.focus();
+        }
+
+        styleSelect.addEventListener("change", e => setCardStyle(e.target.value));
+        mobileStyleBtn.addEventListener("click", () => {
+            styleModal.classList.add("open");
+            styleModal.setAttribute("aria-hidden", "false");
+            mobileStyleBtn.setAttribute("aria-expanded", "true");
+            styleModal.querySelector(`[data-style="${styleSelect.value}"]`).focus();
+        });
+        document.querySelectorAll(".style-option").forEach(option => {
+            option.addEventListener("click", () => {
+                setCardStyle(option.dataset.style);
+                closeStyleModal();
+            });
+        });
+        document.getElementById("closeStyleModal").addEventListener("click", closeStyleModal);
+        styleModal.addEventListener("click", e => {
+            if (e.target === styleModal) closeStyleModal();
+        });
+        document.addEventListener("keydown", e => {
+            if (e.key === "Escape" && styleModal.classList.contains("open")) closeStyleModal();
+        });
+        setCardStyle(styleSelect.value);
+        drawBtn.addEventListener("click", startShuffle);
+        spreadSelect.addEventListener("change", () => {
+            picks = []; deck = []; titles = [];
+            pool.innerHTML = ""; pool.classList.remove("active"); pool.style.height = "";
+            board.innerHTML = "";
+            drawBtn.textContent = "洗牌";
+            hintText.textContent = "请在心中默念你的问题,然后点击“洗牌”";
+        });
+    </script>
+</body>
+</html>
