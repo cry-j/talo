@@ -492,20 +492,14 @@
         .card-back { box-shadow: inset 0 0 0 6px #1a162b, inset 0 0 0 7px rgba(212, 175, 55, 0.6), 0 10px 25px rgba(0, 0, 0, 0.5); }
         .card-back::after { content: "☾"; font-size: 2.4rem; box-shadow: 0 0 0 6px rgba(212, 175, 55, 0.15), 0 0 0 7px rgba(212, 175, 55, 0.5); }
         .pool-card { box-shadow: inset 0 0 0 3px #1a162b, inset 0 0 0 4px rgba(212, 175, 55, 0.5), -2px 2px 8px rgba(0, 0, 0, 0.55); }
+        /* ===== 经典韦特牌面 ===== */
+        .classic-img { display: none; }
+        body.classic .card-front:not(.img-fail) { padding: 0; overflow: hidden; background: #0d0b17; }
+        body.classic .card-front:not(.img-fail) .face-top,
+        body.classic .card-front:not(.img-fail) .card-orientation { display: none; }
+        body.classic .card-front:not(.img-fail) .classic-img { display: block; position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
+        body.classic .card-front.rev:not(.img-fail) .classic-img { transform: rotate(180deg); }
         .style-label { color: var(--text-muted); font-size: 0.85rem; display: flex; align-items: center; gap: 6px; }
-        /* ===== 符印风 ===== */
-        .seal-face { display: none; position: absolute; inset: 0; }
-        body.seal .seal-face { display: block; }
-        body.seal .face-top, body.seal .card-orientation { display: none; }
-        body.seal .card-front { padding: 0; border-width: 1px; background: linear-gradient(160deg, #181530, #0d0b17); }
-        .seal-svg { width: 100%; height: 100%; display: block; }
-        .seal-svg .frm * { fill: none; stroke: var(--accent); stroke-width: 1; }
-        .seal-svg .frm .d, .seal-svg .d { fill: var(--accent); stroke: none; }
-        .seal-svg .emb * { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
-        .seal-svg .emb .f { fill: rgba(212, 175, 55, 0.16); }
-        .seal-svg .emb .d { fill: var(--accent); stroke: none; }
-        .seal-svg text { fill: var(--accent); font-family: "Cinzel", "Times New Roman", "Songti SC", "SimSun", serif; text-anchor: middle; }
-        .seal-svg .tag-r { fill: #e06c75; }
         @media (max-width: 640px) {
             .card-icon { width: 60px; height: 60px; margin: 0; }
             body { padding: 24px 12px; }
@@ -557,9 +551,9 @@
             <option value="three">三张牌阵（过去 · 现在 · 未来）</option>
         </select>
         <select id="styleSelect" title="牌面风格">
-            <option value="seal">牌面：符印风</option>
             <option value="icon">牌面：简笔画</option>
-            <option value="plain" selected>牌面：纯文字</option>
+            <option value="classic">牌面：经典韦特</option>
+                <option value="plain" selected>牌面：纯文字</option>
         </select>
         <button id="mobileStyleBtn" class="mobile-style-trigger" type="button" aria-haspopup="dialog" aria-expanded="false">牌面：纯文字</button>
         <button id="drawBtn">洗牌</button>
@@ -570,9 +564,9 @@
             <button class="style-close" id="closeStyleModal" type="button" aria-label="关闭">×</button>
             <h2 id="styleDialogTitle">选择牌面</h2>
             <div class="style-options">
-                <button class="style-option" type="button" data-style="seal" aria-pressed="false">符印风</button>
                 <button class="style-option" type="button" data-style="icon" aria-pressed="false">简笔画</button>
-                <button class="style-option" type="button" data-style="plain" aria-pressed="true">纯文字</button>
+                <button class="style-option" type="button" data-style="classic" aria-pressed="false">经典韦特</button>
+                    <button class="style-option" type="button" data-style="plain" aria-pressed="true">纯文字</button>
             </div>
         </div>
     </div>
@@ -749,58 +743,6 @@
         }
 
 
-        // ===== 符印风 (以原点为中心,半径约 50) =====
-        const dotS = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r || 2}" class="d"/>`;
-        const sealMajor = [
-            /*0 愚者*/ `<circle r="34"/><path d="M0 -22 L19 11 H-19Z" class="f"/>${dotS(0,-44,3)}<path d="M-40 42 H-10 L0 36 L10 42 H40" stroke-dasharray="3 3"/>`,
-            /*I 魔术师*/ `<path d="M0 -26 C-12 -42 -34 -38 -34 -26 C-34 -14 -12 -10 0 -26 C12 -42 34 -38 34 -26 C34 -14 12 -10 0 -26Z"/><path d="M0 -8 V44 M-26 22 H26"/>${dotS(-20,34,2.5)}${dotS(-7,34,2.5)}${dotS(7,34,2.5)}${dotS(20,34,2.5)}`,
-            /*II 女祭司*/ `<path d="M-36 -44 V44 M36 -44 V44 M-42 -44 H-30 M30 -44 H42"/><path d="M8 -26 A26 26 0 1 0 8 26 A20 20 0 1 1 8 -26Z" class="f"/>`,
-            /*III 皇后*/ `<circle cy="-14" r="17"/><path d="M0 3 V44 M-15 26 H15"/>${dotS(0,-14,3)}`,
-            /*IV 皇帝*/ `<rect x="-26" y="-26" width="52" height="52"/><path d="M0 -38 L38 0 L0 38 L-38 0Z"/><circle r="9"/>${dotS(0,0,3)}`,
-            /*V 教皇*/ `<path d="M0 -46 V46 M-12 -32 H12 M-22 -18 H22 M-32 -4 H32"/>${dotS(0,-48,2.5)}`,
-            /*VI 恋人*/ `<circle cx="-14" r="26"/><circle cx="14" r="26"/>${dotS(0,-42,2.5)}${dotS(0,0,3)}`,
-            /*VII 战车*/ `<path d="M-38 -6 H38 L0 -42Z"/><circle cx="-22" cy="20" r="16"/><circle cx="22" cy="20" r="16"/>${rays(-22,20,0,16,4)}${rays(22,20,0,16,4)}`,
-            /*VIII 力量*/ `<circle cy="12" r="20"/>${rays(0,12,25,33,16)}<path d="M0 -30 C-8 -40 -22 -38 -22 -30 C-22 -22 -8 -20 0 -30 C8 -40 22 -38 22 -30 C22 -22 8 -20 0 -30Z"/>`,
-            /*IX 隐士*/ `<path d="M0 -24 L21 12 H-21Z"/><path d="M0 24 L21 -12 H-21Z"/>${dotS(0,0,2.5)}<path d="M0 -50 V50" stroke-dasharray="2 4"/>`,
-            /*X 命运之轮*/ `<circle r="34"/><circle r="10"/>${rays(0,0,10,34,8)}${dotS(0,-43,2.5)}${dotS(0,43,2.5)}${dotS(-43,0,2.5)}${dotS(43,0,2.5)}`,
-            /*XI 正义*/ `<path d="M0 -46 V46 M-34 -28 H34 M-34 -28 L-44 4 M-34 -28 L-24 4 M34 -28 L24 4 M34 -28 L44 4 M-14 46 H14"/><path d="M-46 4 A12 12 0 0 0 -22 4Z M22 4 A12 12 0 0 0 46 4Z" class="f"/>`,
-            /*XII 倒吊人*/ `<path d="M-30 -44 H30 M0 -44 V-22"/><path d="M-18 -22 H18 L0 14Z"/><circle cy="30" r="8"/><circle cy="30" r="13" stroke-dasharray="2 3"/>`,
-            /*XIII 死神*/ [0,1,2,3,4].map(k => `<ellipse cy="-20" rx="9" ry="20" transform="rotate(${k*72})"/>`).join("") + dotS(0,0,3),
-            /*XIV 节制*/ `<path d="M-26 -38 H26 L0 0Z M-26 38 H26 L0 0Z"/>${dotS(0,0,2.5)}<path d="M-38 -38 V38 M38 -38 V38" stroke-dasharray="2 4"/>`,
-            /*XV 恶魔*/ `<circle r="34"/><path d="${starPath(0,2,30,true)}" class="f"/>${dotS(0,-44,2.5)}`,
-            /*XVI 高塔*/ `<path d="M-16 46 V-6 H16 V46 M-20 -6 V-18 H-10 V-12 H-4 V-18 H4 V-12 H10 V-18 H20 V-6"/><path d="M34 -46 L14 -16 L26 -16 L6 20"/>${dotS(-30,-30,2)}${dotS(-38,10,2)}${dotS(36,30,2)}`,
-            /*XVII 星星*/ `<rect x="-22" y="-22" width="44" height="44"/><rect x="-22" y="-22" width="44" height="44" transform="rotate(45)"/><circle r="8"/>${dotS(0,0,2.5)}${dotS(-44,-30,2)}${dotS(44,-30,2)}${dotS(-40,34,2)}${dotS(40,34,2)}`,
-            /*XVIII 月亮*/ `<path d="M14 -37.5 A40 40 0 1 0 14 37.5 A40 40 0 0 1 14 -37.5Z" class="f"/><path d="M0 0 Q14 -10 28 0 Q14 10 0 0Z"/>${dotS(14,0,3)}${dotS(36,-24,1.8)}${dotS(38,24,1.8)}`,
-            /*XIX 太阳*/ `<rect x="-24" y="-24" width="48" height="48"/><path d="M0 -38 L38 0 L0 38 L-38 0Z"/><circle r="15"/><circle r="7"/>${dotS(0,0,2.5)}<path d="M-34 -34 L-26 -26 M34 -34 L26 -26 M-34 34 L-26 26 M34 34 L26 26"/>`,
-            /*XX 审判*/ `<path d="M-40 6 L4 -14 V26Z" class="f"/><path d="M14 -20 A28 28 0 0 1 14 32 M24 -30 A42 42 0 0 1 24 42"/>`,
-            /*XXI 世界*/ `<ellipse rx="28" ry="42"/><ellipse rx="22" ry="36" stroke-dasharray="2 3"/><path d="M0 -16 L14 0 L0 16 L-14 0Z" class="f"/>${dotS(0,0,2.5)}${dotS(0,-50,2.5)}${dotS(0,50,2.5)}`
-        ];
-        const romans = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-        function sealSVG(card, reversed) {
-            let top, bottom, emb;
-            if (card.major !== undefined) {
-                const m = card.name.match(/^(\S+)\s+(.+)$/);
-                top = m[1]; bottom = m[2];
-                emb = sealMajor[card.major];
-            } else {
-                top = card.r <= 9 ? romans[card.r] : ranks[card.r].cn;
-                bottom = card.name;
-                const body = card.r <= 9
-                    ? pipLayouts[card.r + 1].map(([x, y]) => `<g transform="translate(${x} ${y}) scale(${card.r === 0 ? 3 : (card.r >= 6 ? 1.05 : 1.4)})">${suitSymbols[card.s]}</g>`).join("")
-                    : crowns[card.r - 10] + `<g transform="translate(50 62) scale(2.4)">${suitSymbols[card.s]}</g>`;
-                emb = `<g transform="translate(-45 -45) scale(.9)">${body}</g>`;
-            }
-            const star = (x, y) => `<path d="M${x} ${y-8} Q${x} ${y} ${x+8} ${y} Q${x} ${y} ${x} ${y+8} Q${x} ${y} ${x-8} ${y} Q${x} ${y} ${x} ${y-8}Z" class="d"/>`;
-            const tag = reversed ? `<text class="tag-r" x="110" y="284" font-size="15" font-weight="bold" letter-spacing="2">逆位</text>` : `<text x="110" y="284" font-size="15" font-weight="bold" letter-spacing="2">正位</text>`;
-            return `<svg class="seal-svg" viewBox="0 0 220 360" aria-hidden="true">
-                <g>
-                    <g class="frm"><rect x="7" y="7" width="206" height="346" rx="9"/><rect x="13" y="13" width="194" height="334" rx="6" stroke-dasharray="2 3" opacity=".6"/>${star(24,24)}${star(196,24)}${star(24,336)}${star(196,336)}</g>
-                    <text x="110" y="56" font-size="17" letter-spacing="4">${top}</text>
-                    <g class="emb" transform="translate(110 168)${reversed ? ' rotate(180)' : ''}"><circle r="60"/><circle r="66" stroke-dasharray="1 4" opacity=".8"/>${emb}</g>
-                    <path d="M110 250 l4 7 -4 7 -4 -7z" class="d"/>
-                    <text x="110" y="330" font-size="18" letter-spacing="5">${bottom}</text>
-                </g>${tag}</svg>`;
-        }
         // 震动反馈 (Android 支持, iOS Safari 不支持)
         function vib(p) { if (navigator.vibrate) navigator.vibrate(p); }
 
@@ -849,6 +791,15 @@
             return slot;
         }
 
+        // 经典韦特牌图 (Rider-Waite-Smith), 图源 github.com/metabismuth/tarot-json, 已转 webp 放在本仓库 cards/
+        const rwsSuit = ["w", "c", "s", "p"];
+        function classicURL(card) {
+            const f = card.major !== undefined
+                ? "m" + String(card.major).padStart(2, "0")
+                : rwsSuit[card.s] + String(card.r + 1).padStart(2, "0");
+            return `./cards/${f}.webp`;
+        }
+
         function filledSlot(title, item) {
             const card = item.card, reversed = item.reversed;
             const slot = document.createElement("div");
@@ -862,7 +813,7 @@
                     <div class="card">
                         <div class="card-face card-back"></div>
                         <div class="card-face card-front${reversed ? " rev" : ""}">
-                            <div class="seal-face">${sealSVG(card, reversed)}</div>
+                            <img class="classic-img" src="${classicURL(card)}" alt="" decoding="async" onerror="this.parentNode.classList.add('img-fail')">
                             <div class="face-top">
                                 <div class="card-suit">${card.suit}</div>
                                 <div class="card-icon">${cardIconSVG(card)}</div>
@@ -1100,11 +1051,11 @@
         const styleSelect = document.getElementById("styleSelect");
         const mobileStyleBtn = document.getElementById("mobileStyleBtn");
         const styleModal = document.getElementById("styleModal");
-        const styleNames = { seal: "符印风", icon: "简笔画", plain: "纯文字" };
+        const styleNames = { icon: "简笔画", classic: "经典韦特", plain: "纯文字" };
 
         function setCardStyle(style) {
-            document.body.classList.toggle("seal", style === "seal");
             document.body.classList.toggle("plain", style === "plain");
+            document.body.classList.toggle("classic", style === "classic");
             styleSelect.value = style;
             mobileStyleBtn.textContent = `牌面：${styleNames[style]}`;
             document.querySelectorAll(".style-option").forEach(option => {
